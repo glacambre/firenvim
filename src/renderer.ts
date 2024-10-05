@@ -6,7 +6,7 @@ type ResizeEvent = {grid: number, width: number, height: number};
 type FrameResizeEvent = {width: number, height: number}
 type ModeChangeEvent = NvimMode;
 type ResizeEventHandler = (e: ResizeEvent | FrameResizeEvent | ModeChangeEvent) => void;
-type EventKind = "colorChange" | "resize" | "frameResize" | "modeChange" | "mouseOn" | "mouseOff";
+type EventKind = "colorChange" | "resize" | "frameResize" | "modeChange" | "mouseOn" | "mouseOff" | "paint";
 export const events = new EventEmitter<EventKind, ResizeEventHandler>();
 
 let glyphCache : any = {};
@@ -324,6 +324,40 @@ export function computeGridDimensionsFor (width : number, height : number) {
 export function getGridCoordinates (x: number, y: number) {
     const [cellWidth, cellHeight] = getGlyphInfo(globalState);
     return [Math.floor(x * window.devicePixelRatio / cellWidth), Math.floor(y * window.devicePixelRatio / cellHeight)];
+}
+
+// Where the commandline window's cursor was last painted, in canvas pixels.
+const commandLineCursor = { x: 0, y: 0 };
+
+export type CursorStyle = {
+    // Position and height of the cursor's cell, in CSS pixels
+    x: number,
+    y: number,
+    height: number,
+    // The canvas's font. Its size is in canvas pixels, i.e. it needs to be
+    // divided by window.devicePixelRatio before being used in the DOM.
+    font: string,
+    foreground: string,
+    background: string,
+};
+
+// Describes what an element placed on top of the cursor should look like in
+// order to blend in with the text painted on the canvas.
+export function getCursorStyle(): CursorStyle {
+    const state = globalState;
+    const [charWidth, charHeight] = getGlyphInfo(state);
+    const { x, y } = state.commandLine.status === "shown" && settings.cmdline !== "none"
+        ? commandLineCursor
+        : { x: state.cursor.x * charWidth, y: state.cursor.y * charHeight };
+    const { foreground, background } = state.highlights[0];
+    return {
+        x: x / window.devicePixelRatio,
+        y: y / window.devicePixelRatio,
+        height: charHeight / window.devicePixelRatio,
+        font: fontString,
+        foreground,
+        background,
+    };
 }
 
 function newHighlight (bg: string, fg: string): HighlightInfo {
@@ -879,6 +913,8 @@ function paintCommandlineWindow(state: State) {
         }
     }
     ctx.fillRect(x + cursorX, y, 1, charHeight);
+    commandLineCursor.x = x + cursorX;
+    commandLineCursor.y = y;
 }
 
 function paint (_: DOMHighResTimeStamp) {
@@ -1073,6 +1109,7 @@ function paint (_: DOMHighResTimeStamp) {
     }
 
     state.gridDamagesCount[gid] = 0;
+    events.emit("paint");
 }
 
 let cmdlineTimeout = 3000;

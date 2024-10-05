@@ -2,10 +2,15 @@ import { EventEmitter } from "./EventEmitter";
 import { GlobalSettings, NvimMode } from "./utils/configuration";
 import { nonLiteralKeys, addModifier, translateKey, keyFromUnidentified } from "./utils/keys";
 import { isChrome } from "./utils/utils";
+import type { CursorStyle } from "./renderer";
 
 export class KeyHandler extends EventEmitter<"input", (s: string) => void> {
     private currentMode : NvimMode;
-    constructor(private elem: HTMLElement, settings: GlobalSettings) {
+    private composing = false;
+    private position = { x: 0, y: 0 };
+    constructor(private elem: HTMLElement,
+                settings: GlobalSettings,
+                private getCursorStyle: () => CursorStyle) {
         super();
         const ignoreKeys = settings.ignoreKeys;
         this.elem.addEventListener("keydown", (evt) => {
@@ -75,7 +80,22 @@ export class KeyHandler extends EventEmitter<"input", (s: string) => void> {
         this.elem.addEventListener("input", (evt: any) => {
             if (evt.isTrusted && !evt.isComposing) {
                 acceptInput(evt);
+            } else {
+                this.updateComposition();
             }
+        });
+
+        // Make the textarea visible when users start using IME - that's the
+        // only way we can let them see what they're writing.
+        this.elem.addEventListener("compositionstart", () => {
+            this.composing = true;
+            this.updateComposition();
+        });
+        // Hide the textarea again when IME stops.
+        this.elem.addEventListener("compositionend", () => {
+            this.composing = false;
+            this.elem.style.cssText = "";
+            this.moveTo(this.position.x, this.position.y);
         });
 
         // On Firefox, Pinyin input method for a single chinese character will
@@ -108,8 +128,40 @@ export class KeyHandler extends EventEmitter<"input", (s: string) => void> {
     }
 
     moveTo(x: number, y: number) {
-        this.elem.style.left = `${x}px`;
-        this.elem.style.top = `${y}px`;
+        this.position = { x, y };
+        if (!this.composing) {
+            this.elem.style.left = `${x}px`;
+            this.elem.style.top = `${y}px`;
+        }
+    }
+
+    updateComposition() {
+        if (!this.composing) {
+            return;
+        }
+        const cursor = this.getCursorStyle();
+        const style = this.elem.style;
+        style.opacity = "1";
+        style.zIndex = "1";
+        style.color = cursor.foreground;
+        style.backgroundColor = cursor.background;
+        style.font = cursor.font;
+        const fontSize = parseFloat(window.getComputedStyle(this.elem).fontSize);
+        style.fontSize = `${fontSize / window.devicePixelRatio}px`;
+        style.lineHeight = `${cursor.height}px`;
+
+        // Modify the width/height of the textarea if need be in order to
+        // prevent it from extending past the viewport
+        style.whiteSpace = "pre";
+        style.width = "0px";
+        const width = Math.min(this.elem.scrollWidth + 1, window.innerWidth);
+        style.whiteSpace = "pre-wrap";
+        style.width = `${width}px`;
+        style.height = "0px";
+        const height = Math.max(this.elem.scrollHeight, cursor.height);
+        style.height = `${height}px`;
+        style.left = `${Math.max(0, Math.min(cursor.x, window.innerWidth - width))}px`;
+        style.top = `${Math.max(0, Math.min(cursor.y, window.innerHeight - height))}px`;
     }
 
     setMode(s: NvimMode) {
