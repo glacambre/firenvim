@@ -9,12 +9,20 @@
                 padding: 0px;
                 overflow: hidden;
             }
+            body {
+                /* Prevents scrolling the canvas away because of the
+                   keyhandler's caret. */
+                position: relative;
+                overflow: clip;
+            }
             #keyhandler {
                 height: 1px;
                 opacity: 0.01;
                 overflow: hidden;
                 outline: none;
                 border: none;
+                resize: none;
+                word-break: break-all;
                 position: absolute;
                 margin: 0px;
                 padding: 0px;
@@ -29,5 +37,5 @@
         <style id="mouse_cursor"></style>
         <script type="application/javascript" src="index.js"></script>
     </head>
-    <body><textarea id="keyhandler"></textarea><canvas id="canvas"></canvas></body>
+    <body><textarea id="keyhandler" spellcheck="false"></textarea><canvas id="canvas"></canvas></body>
 </html>

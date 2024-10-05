@@ -1,6 +1,6 @@
 import { KeyHandler } from "./KeyHandler";
 import { getGlobalConf, confReady, getConfForUrl, NvimMode } from "./utils/configuration";
-import { getGridId, getLogicalSize, computeGridDimensionsFor, getGridCoordinates, events as rendererEvents } from "./renderer";
+import { getGridId, getLogicalSize, computeGridDimensionsFor, getGridCoordinates, getCursorStyle, events as rendererEvents } from "./renderer";
 import { getPageProxy } from "./page";
 import { neovim } from "./Neovim";
 import { toFileName } from "./utils/utils";
@@ -20,7 +20,7 @@ export const isReady = browser
         await confReady;
         await pageLoaded;
         const page = getPageProxy(frameId);
-        const keyHandler = new KeyHandler(document.getElementById("keyhandler"), getGlobalConf());
+        const keyHandler = new KeyHandler(document.getElementById("keyhandler"), getGlobalConf(), getCursorStyle);
         try {
             const [[url, selector, cursor, language], connectionData] =
                 await Promise.all([page.getEditorInfo(), connectionPromise]);
@@ -40,6 +40,7 @@ export const isReady = browser
 
             keyHandler.on("input", (s: string) => nvim.nvim_input(s));
             rendererEvents.on("modeChange", (s: any) => keyHandler.setMode(s as NvimMode));
+            rendererEvents.on("paint", () => keyHandler.updateComposition());
 
             // We need to set client info before running ui_attach because we want this
             // info to be available when UIEnter is triggered
