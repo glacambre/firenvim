@@ -56,8 +56,7 @@ export class FirenvimElement {
     private originalElement: HTMLElement;
     // resizeObserver is used in order to detect when the size of the element
     // being edited changed. When this happens, we resize the Neovim frame.
-    // TODO: periodically check if MS implemented a ResizeObserver type
-    private resizeObserver: any;
+    private resizeObserver: ResizeObserver;
     // span is the span element we use in order to insert the Neovim frame in
     // the page. The Neovim frame is attached to its shadow dom. Using a span
     // is much less disruptive to the page and enables a modicum of privacy
@@ -153,8 +152,8 @@ export class FirenvimElement {
         // Use a ResizeObserver to detect when the underlying input element's
         // size changes and change the size of the FirenvimElement
         // accordingly
-        this.resizeObserver = new ((window as any).ResizeObserver)(((self) => async (entries: any[]) => {
-            const entry = entries.find((ent: any) => ent.target === self.getElement());
+        this.resizeObserver = new ResizeObserver(((self) => async (entries: ResizeObserverEntry[]) => {
+            const entry = entries.find((ent) => ent.target === self.getElement());
             if (self.frameId === undefined) {
                 await this.frameIdPromise;
             }

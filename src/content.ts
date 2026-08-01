@@ -216,7 +216,7 @@ function addNvimListener(elem: Element) {
 function setupListeners(selector: string) {
     window.addEventListener("scroll", doScroll);
     window.addEventListener("wheel", doScroll);
-    (new ((window as any).ResizeObserver)((_: any[]) => {
+    (new ResizeObserver(() => {
         onScroll(true);
     })).observe(document.documentElement);
 
