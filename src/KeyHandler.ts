@@ -9,6 +9,12 @@ export class KeyHandler extends EventEmitter<"input", (s: string) => void> {
         super();
         const ignoreKeys = settings.ignoreKeys;
         this.elem.addEventListener("keydown", (evt) => {
+            // Leave keys to the IME while it is composing (e.g. Space or
+            // Backspace on candidates); keyCode 229 covers browsers that set
+            // isComposing late.
+            if (evt.isComposing || evt.keyCode === 229) {
+                return;
+            }
             let evtKey = evt.key;
             if (evtKey === "Unidentified") {
                 evtKey = keyFromUnidentified(evt.code, evt.shiftKey) ?? evtKey;
