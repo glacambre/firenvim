@@ -1,6 +1,6 @@
 import { EventEmitter } from "./EventEmitter";
 import { GlobalSettings, NvimMode } from "./utils/configuration";
-import { nonLiteralKeys, addModifier, translateKey } from "./utils/keys";
+import { nonLiteralKeys, addModifier, translateKey, keyFromUnidentified } from "./utils/keys";
 import { isChrome } from "./utils/utils";
 
 export class KeyHandler extends EventEmitter<"input", (s: string) => void> {
@@ -9,6 +9,10 @@ export class KeyHandler extends EventEmitter<"input", (s: string) => void> {
         super();
         const ignoreKeys = settings.ignoreKeys;
         this.elem.addEventListener("keydown", (evt) => {
+            let evtKey = evt.key;
+            if (evtKey === "Unidentified") {
+                evtKey = keyFromUnidentified(evt.code, evt.shiftKey) ?? evtKey;
+            }
             // This is a workaround for osx where pressing non-alphanumeric
             // characters like "@" requires pressing <A-a>, which results
             // in the browser sending an <A-@> event, which we want to
@@ -21,23 +25,23 @@ export class KeyHandler extends EventEmitter<"input", (s: string) => void> {
             // Since coverage reports are only retrieved on linux, we don't
             // instrument this condition.
             /* istanbul ignore next */
-            if (evt.altKey && settings.alt === "alphanum" && !/[a-zA-Z0-9]/.test(evt.key)) {
+            if (evt.altKey && settings.alt === "alphanum" && !/[a-zA-Z0-9]/.test(evtKey)) {
                 return;
             }
             // Note: order of this array is important, we need to check OS before checking meta
             const specialKeys : [string, string][] = [["Alt", "A"], ["Control", "C"], ["OS", "D"], ["Meta", "D"]];
             // The event has to be trusted and either have a modifier or a non-literal representation
             if (evt.isTrusted
-                && (nonLiteralKeys[evt.key] !== undefined
+                && (nonLiteralKeys[evtKey] !== undefined
                     || specialKeys.find(([mod, _]: [string, string]) =>
-                                        evt.key !== mod && (evt as any).getModifierState(mod)))) {
+                                        evtKey !== mod && (evt as any).getModifierState(mod)))) {
                 const text = specialKeys.concat([["Shift", "S"]])
                 .reduce((key: string, [attr, mod]: string[]) => {
                     if ((evt as any).getModifierState(attr)) {
                         return addModifier(mod, key);
                     }
                     return key;
-                }, translateKey(evt.key));
+                }, translateKey(evtKey));
 
                 let keys : string[] = [];
                 if (ignoreKeys[this.currentMode] !== undefined) {
