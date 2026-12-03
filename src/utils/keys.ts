@@ -141,6 +141,20 @@ export function translateKey(key: string) : string {
     return key;
 }
 
+// Some macOS keyboard layouts (e.g. "Unicode Hex Input") report alt-chords on
+// letters and digits as key "Unidentified". Recover the key from the physical
+// key code so that e.g. alt-j can still be sent as <A-j>.
+export function keyFromUnidentified(code: string, shiftKey: boolean) : string | undefined {
+    let match;
+    if ((match = code.match(/^Key([A-Z])$/))) {
+        return shiftKey ? match[1] : match[1].toLowerCase();
+    }
+    if ((match = code.match(/^Digit([0-9])$/))) {
+        return match[1];
+    }
+    return undefined;
+}
+
 // Add modifier `mod` (`A`, `C`, `S`…) to `text` (a vim key `b`, `<Enter>`,
 // `<CS-x>`…)
 export function addModifier(mod: string, text: string) {
