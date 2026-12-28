@@ -28,18 +28,21 @@ local function connection_handler(server, sock, token)
         local request, headers = nil, nil
 
         local frame_decoder = coroutine.create(websocket.decode_frame)
-        coroutine.resume(frame_decoder, nil)
+        local init_ok, init_err = coroutine.resume(frame_decoder, nil)
+        assert(init_ok, init_err)
         local decoded_frame = nil
-        local current_payload = ""
+        local payload_parts = {}
+        local in_binary_message = false
 
         return function(err, chunk)
                 assert(not err, err)
                 if not chunk then
                         return close_server(server)
                 end
-                local _
+                local ok
                 if not headers then
-                        _ , request, headers = coroutine.resume(header_parser, chunk)
+                        ok, request, headers = coroutine.resume(header_parser, chunk)
+                        assert(ok, request)
                         if not request then
                                 -- Coroutine hasn't parsed the request
                                 -- because it isn't complete yet
@@ -66,17 +69,29 @@ local function connection_handler(server, sock, token)
                         end)
                         return
                 end
-                _, decoded_frame = coroutine.resume(frame_decoder, chunk)
+                ok, decoded_frame = coroutine.resume(frame_decoder, chunk)
+                assert(ok, decoded_frame)
                 while decoded_frame ~= nil do
                         if decoded_frame.opcode == websocket.opcodes.binary then
-                                current_payload = current_payload .. decoded_frame.payload
                                 if decoded_frame.fin then
-                                        pipe:write(current_payload)
-                                        current_payload = ""
+                                        payload_parts = {}
+                                        in_binary_message = false
+                                        pipe:write(decoded_frame.payload)
+                                else
+                                        payload_parts = { decoded_frame.payload }
+                                        in_binary_message = true
+                                end
+                        elseif decoded_frame.opcode == websocket.opcodes.continuation then
+                                if in_binary_message then
+                                        payload_parts[#payload_parts + 1] = decoded_frame.payload
+                                        if decoded_frame.fin then
+                                                pipe:write(table.concat(payload_parts))
+                                                payload_parts = {}
+                                                in_binary_message = false
+                                        end
                                 end
                         elseif decoded_frame.opcode == websocket.opcodes.ping then
                                 sock:write(websocket.pong_frame(decoded_frame))
-                                return
                         elseif decoded_frame.opcode == websocket.opcodes.close then
                                 sock:write(websocket.close_frame(decoded_frame))
                                 sock:close()
@@ -84,7 +99,8 @@ local function connection_handler(server, sock, token)
                                 close_server(server)
                                 return
                         end
-                        _, decoded_frame = coroutine.resume(frame_decoder, "")
+                        ok, decoded_frame = coroutine.resume(frame_decoder, "")
+                        assert(ok, decoded_frame)
                 end
         end
 end
