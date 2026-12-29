@@ -3,6 +3,10 @@ import * as path from "path";
 import { WebSocketServer } from "ws";
 import * as istanbul from "istanbul-lib-coverage";
 
+const BACKGROUND_CONNECTION_TIMEOUT = 60000;
+const FRAME_CONNECTION_TIMEOUT = 10000;
+const CONTENT_CONNECTION_TIMEOUT = 10000;
+
 const requests = new Map();
 
 function makeRequest(socket: any, func: string, args?: any[]): any {
@@ -66,51 +70,50 @@ function makeRequestHandler(s: any) {
 let server : WebSocketServer = undefined;
 let backgroundSocket : Promise<any> = undefined;
 let coverage_dir : string = undefined;
-const connectionResolves : any[] = [];
+const connectionListeners = new Set<(s: any) => void>();
 export function start(port: number, path: string) {
         coverage_dir = path;
         server = new WebSocketServer({ host: "127.0.0.1", port });
         server.on("connection", s => {
                 s.on("message", makeRequestHandler(s))
-                connectionResolves.forEach(r => r(s));
-                connectionResolves.length = 0;
+                connectionListeners.forEach(listener => listener(s));
         });
         backgroundSocket = getNextBackgroundConnection();
         return server;
 }
 
 
-// Returns a promise that resolves once a websocket is created
-export function getNextConnection () {
-        return new Promise((resolve) => {
-                connectionResolves.push(resolve);
-        });
-}
-
-// Returns a function that returns a promise that resolves once an object with
-// an attribute named kind and whose value matches X is returned.
-function getNextXConnection (X: "content" | "frame" | "background") {
+// Returns a function that returns a promise that resolves to the next websocket
+// whose context matches X, or rejects if there is no such websocket after
+// timeout milliseconds.
+function getNextXConnection (X: "content" | "frame" | "background", timeout: number) {
         return function () {
-                return new Promise(async (resolve) => {
-                        let isX: boolean;
-                        let socket : any;
-                        do {
-                                socket = await getNextConnection();
-                                const context = await makeRequest(socket, "getContext");
-                                isX = context === X;
-                        } while (!isX);
-                        resolve(socket);
+                let listener: (socket: any) => void;
+                let timeoutId: any;
+                const result = new Promise<any>((resolve, reject) => {
+                        listener = async socket => {
+                                if (await makeRequest(socket, "getContext") === X) {
+                                        resolve(socket);
+                                }
+                        };
+                        connectionListeners.add(listener);
+                        timeoutId = setTimeout(() => reject(new Error(`No ${X} connection after ${timeout}ms`)), timeout);
+                }).finally(() => {
+                        clearTimeout(timeoutId);
+                        connectionListeners.delete(listener);
                 });
+                result.catch(() => {});
+                return result;
         }
 }
 
-export const getNextBackgroundSocket = getNextXConnection("background");
+export const getNextBackgroundSocket = getNextXConnection("background", BACKGROUND_CONNECTION_TIMEOUT);
 export const getNextBackgroundConnection = () => {
         backgroundSocket = getNextBackgroundSocket();
         return backgroundSocket;
 };
-export const getNextFrameConnection = getNextXConnection("frame");
-export const getNextContentConnection = getNextXConnection("content");
+export const getNextFrameConnection = getNextXConnection("frame", FRAME_CONNECTION_TIMEOUT);
+export const getNextContentConnection = getNextXConnection("content", CONTENT_CONNECTION_TIMEOUT);
 
 const covMap = istanbul.createCoverageMap({});
 function saveCoverageData(coverageData: string) {
