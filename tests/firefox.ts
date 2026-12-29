@@ -100,6 +100,8 @@ describe("Firefox", () => {
                 const options = (new Options())
                         .setPreference("xpinstall.signatures.required", false)
                         .setPreference("remote.active-protocols", 3)
+                        // Enable extensions on file:// urls, as that's what the testsuite uses.
+                        .setPreference("extensions.webextensions.fileSchemeAccess.requireOptIn", false)
                         .setPreference("browser.uiCustomization.state", JSON.stringify({
                                 placements: {
                                         "widget-overflow-fixed-list": [],
