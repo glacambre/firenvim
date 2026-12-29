@@ -733,13 +733,17 @@ function! s:get_progpath() abort
         return l:result
 endfunction
 
+function! s:posix_shellescape(str) abort
+        return "'" . substitute(a:str, "'", "'\\\\''", 'g') . "'"
+endfunction
+
 function! s:capture_env_var(var) abort
         let l:value = eval('$' . a:var)
         if l:value ==? ''
                 return ''
         endif
         return 'if [ ! -n "$' . a:var . '" ]; then' . "\n" .
-              \'  ' . a:var . "='" . l:value . "'\n" .
+              \'  ' . a:var . '=' . s:posix_shellescape(l:value) . "\n" .
               \'  export ' . a:var . "\n" .
               \"fi\n"
 endfunction
@@ -787,11 +791,12 @@ function! s:get_executable_content(data_dir, prolog) abort
                                         \ a:prolog . "\r\n" .
                                         \ l:wsl_prefix . ' "' . s:get_progpath() . '" --headless ' . l:stdioopen . ' --cmd "let g:started_by_firenvim = v:true" -c "call firenvim#run()"' . "\r\n"
         endif
+        let l:escaped_data_dir = s:posix_shellescape(a:data_dir)
         return "#!/bin/sh\n" .
-                                \ 'mkdir -p ' . a:data_dir . "\n" .
-                                \ 'chmod 700 ' . a:data_dir . "\n" .
-                                \ 'cd ' . a:data_dir . "\n" .
-                                \ 'export PATH="$PATH:' . $PATH . "\"\n" .
+                                \ 'mkdir -p ' . l:escaped_data_dir . "\n" .
+                                \ 'chmod 700 ' . l:escaped_data_dir . "\n" .
+                                \ 'cd ' . l:escaped_data_dir . "\n" .
+                                \ 'export PATH="$PATH:"' . s:posix_shellescape($PATH) . "\n" .
                                 \ "unset NVIM_LISTEN_ADDRESS\n" .
                                 \ 'if [ -n "$VIM" ] && [ ! -d "$VIM" ]; then' . "\n" .
                                 \ "  unset VIM\n" .
@@ -810,7 +815,7 @@ function! s:get_executable_content(data_dir, prolog) abort
                                 \ "if command -v nvim >/dev/null 2>/dev/null; then\n" .
                                 \ "  FIRENVIM_NVIM_BINARY=nvim\n" .
                                 \ "else\n" .
-                                \ '  FIRENVIM_NVIM_BINARY=' . s:get_progpath() . "\n" .
+                                \ '  FIRENVIM_NVIM_BINARY=' . s:posix_shellescape(s:get_progpath()) . "\n" .
                                 \ "fi\n" .
                                 \ a:prolog . "\n" .
                                 \ 'exec "$FIRENVIM_NVIM_BINARY" --headless ' . l:stdioopen .
