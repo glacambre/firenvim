@@ -44,7 +44,7 @@ jobs:
       timeout-minutes: 5
     - name: Install ffmpeg (macOS)
       if: matrix.os == 'macos'
-      run: curl -JL https://evermeet.cx/ffmpeg/get/zip --output ffmpeg.zip && unzip ffmpeg.zip && echo "$PWD" >> $GITHUB_PATH
+      run: brew install ffmpeg
       timeout-minutes: 5
     - name: Install ffmpeg (Windows)
       if: matrix.os == 'windows'
