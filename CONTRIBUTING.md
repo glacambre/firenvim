@@ -16,7 +16,7 @@ DOCKER_BUILDKIT=1 docker build . -t firenvim --output target
 
 ### Without Docker
 
-Building without Docker requires NodeJS, npm, and Neovim >= 0.4.
+Building without Docker requires NodeJS, npm, and Neovim >= 0.7.0.
 
 Install Firenvim like a regular vim plugin (either by changing your runtime path manually or by [using your favourite plugin manager](README.md#installing)).
 
