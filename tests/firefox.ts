@@ -1,4 +1,3 @@
-import { exec } from "child_process";
 import * as fs from "fs";
 import * as process from "process";
 const env = process.env;
@@ -65,16 +64,8 @@ describe("Firefox", () => {
         let driver: any = undefined;
         let server: any = coverageServer;
         let background: any = undefined;
-        let neovimVersion: number = 0;
 
         beforeAll(async () => {
-                neovimVersion = await new Promise(resolve => {
-                        exec("nvim --version", (_, stdout) => {
-                                resolve(parseFloat(stdout.match(/nvim v[0-9]+\.[0-9]+\.[0-9]+/gi)[0].slice(6)));
-                        });
-                });
-                console.log("neovimVersion:", neovimVersion);
-
                 const coverage_dir = path.join(process.cwd(), ".nyc_output");
                 try {
                         fs.rmSync(coverage_dir, { recursive: true });
@@ -208,10 +199,7 @@ describe("Firefox", () => {
         t("Span removed", testDisappearing);
         t("Ignoring keys", testIgnoreKeys);
         // t("Browser shortcuts", testBrowserShortcuts); // TODO: re-enable me
-        t("Frame browser shortcuts", (...args) => neovimVersion >= 0.5
-                ? testFrameBrowserShortcuts(...args)
-                : undefined
-         , 30000);
+        t("Frame browser shortcuts", testFrameBrowserShortcuts, 30000);
         t("Takeover: nonempty", testTakeoverNonEmpty);
         t("Guifont", testGuifont);
         t("Takeover: once", testTakeoverOnce);
@@ -227,9 +215,7 @@ describe("Firefox", () => {
                 // TODO: Re-enable.
                 t("Buggy Vimrc", testBrokenVimrc, 60000);
         }
-        if (neovimVersion > 0.7) {
-                t("Vimrc emits error messages", testErrmsgVimrc);
-        }
+        t("Vimrc emits error messages", testErrmsgVimrc);
         t("Mouse", testMouse);
         t("Untrusted input", testUntrustedInput);
         if (process.platform === "linux") {

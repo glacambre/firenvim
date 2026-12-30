@@ -191,14 +191,8 @@ function! firenvim#run() abort
                                         \. '.. string.char(bit.band(bit.rshift(' . l:len . ', 8), 255))'
                                         \. '.. string.char(bit.band(bit.rshift(' . l:len . ', 16), 255))'
                                         \. '.. string.char(bit.band(bit.rshift(' . l:len . ', 24), 255))')
-                " https://github.com/neovim/neovim/pull/15211
-                " Neovim 0.6 breaking change.
-                try
-                        call chansend(a:id, [join(l:lenstr['_VAL']) . a:data])
-                catch
-                        call chansend(a:id, l:lenstr)
-                        call chansend(a:id, a:data)
-                endtry
+                call chansend(a:id, l:lenstr)
+                call chansend(a:id, a:data)
         endfunction
         let s:accumulated_data = ''
         function! OnStdin(id, data, event) abort
@@ -765,17 +759,14 @@ function! s:capture_windows_env_var(var) abort
 endfunction
 
 function! s:get_executable_content(data_dir, prolog) abort
-        let l:stdioopen = ''
-        if api_info().version.major > 0 || api_info().version.minor > 6
-                let l:stdioopen = '--cmd "' .
-                                        \"let g:firenvim_config={'globalSettings':{},'localSettings':{'.*':{}}}|" .
-                                        \'let g:firenvim_i=[]|' .
-                                        \'let g:firenvim_o=[]|' .
-                                        \'let g:Firenvim_oi={i,d,e->add(g:firenvim_i,d)}|' .
-                                        \'let g:Firenvim_oo={t->[chansend(2,t)]+add(g:firenvim_o,t)}|' .
-                                        \"let g:firenvim_c=stdioopen({'on_stdin':{i,d,e->g:Firenvim_oi(i,d,e)},'on_print':{t->g:Firenvim_oo(t)}})".
-                                        \'"'
-        endif
+        let l:stdioopen = '--cmd "' .
+                                \"let g:firenvim_config={'globalSettings':{},'localSettings':{'.*':{}}}|" .
+                                \'let g:firenvim_i=[]|' .
+                                \'let g:firenvim_o=[]|' .
+                                \'let g:Firenvim_oi={i,d,e->add(g:firenvim_i,d)}|' .
+                                \'let g:Firenvim_oo={t->[chansend(2,t)]+add(g:firenvim_o,t)}|' .
+                                \"let g:firenvim_c=stdioopen({'on_stdin':{i,d,e->g:Firenvim_oi(i,d,e)},'on_print':{t->g:Firenvim_oo(t)}})".
+                                \'"'
         if s:is_wsl
                 " Get path of firenvim script on the linux side, execute that
                 " from the windows batch script
@@ -1018,8 +1009,8 @@ let s:is_wsl = v:false
 " a:2: A prologue that should be inserted in the shell/batch script and
 "      executed before Neovim is ran.
 function! firenvim#install(...) abort
-        if !has('nvim-0.6.0')
-                echoerr 'Error: nvim version >= 0.6.0 required. Aborting.'
+        if !has('nvim-0.7.0')
+                echoerr 'Error: nvim version >= 0.7.0 required. Aborting.'
                 return
         endif
         try

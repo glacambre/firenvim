@@ -16,9 +16,6 @@ end
 local function connection_handler(server, sock, token)
         local pipe = uv.new_pipe(false)
         local self_addr = vim.v.servername
-        if self_addr == nil then
-                self_addr = os.getenv("NVIM_LISTEN_ADDRESS")
-        end
         uv.pipe_connect(pipe, self_addr, function(err)
                 assert(not err, err)
         end)

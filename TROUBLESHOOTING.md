@@ -61,7 +61,7 @@ call firenvim#install(0)
 
 - If this results in `Unknown function: firenvim#install` being printed, then firenvim is not correctly installed in Neovim and this is likely a configuration error from your side. Check your configuration again.
 
-- If this results in `nvim version >= 0.4.0 required. Aborting`, you know what to do :).
+- If this results in `nvim version >= 0.7.0 required. Aborting`, you know what to do :).
 
 ## Make sure the firenvim script has been created
 
