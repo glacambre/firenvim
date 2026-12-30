@@ -28,7 +28,7 @@ export function executeInPage(code: string): Promise<any> {
     return new Promise((resolve, reject) => {
         const script = document.createElement("script");
         const eventId = (new URL(browser.runtime.getURL(""))).hostname + Math.random();
-        script.innerHTML = `(async (evId) => {
+        script.textContent = `(async (evId) => {
             try {
                 let result;
                 result = await ${code};
