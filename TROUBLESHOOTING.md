@@ -2,15 +2,35 @@
 
 If you're having issues with Firenvim, here are the steps you can take in order to check if everything is correctly set up on your side.
 
-## Make sure Flatpak and Snap are not preventing Firenvim from working
+## Snap blocking Firenvim
 
-If your browser is installed through Snap or Flatpak, sandboxing mechanisms might be preventing the browser from starting Neovim. You can confirm this by running:
+If your browser is installed through Snap, sandboxing mechanisms might be preventing the browser from starting Neovim. You can confirm this by running:
 
 ```
 flatpak permissions webextensions
 ```
 
-If the output of this command shows that Snap/Flatpak are preventing Firenvim from running, you need to run `flatpak permission-set webextensions firenvim snap.firefox yes` to change that.
+If the output of this command shows that Snap is preventing Firenvim from running, you need to run `flatpak permission-set webextensions firenvim snap.firefox yes` to change that.
+
+## Flatpak blocking Firenvim
+
+If Firefox is installed through Flatpak, Flatpak's sandbox will prevent Neovim from starting. Firefox 157 and later can work around this with [xdg-native-messaging-proxy](https://github.com/flatpak/xdg-native-messaging-proxy), which will run Neovim outside of the Flatpak sandbox (and thus downgrade the security promises of the sandboxing).
+
+1. Install `xdg-native-messaging-proxy` with your distribution's package manager (not from within the sandbox), e.g. `apt install xdg-native-messaging-proxy`.
+2. Allow Firefox to communicate with the proxy:
+
+    ```sh
+    flatpak override --user --talk-name=org.freedesktop.NativeMessagingProxy org.mozilla.firefox
+    ```
+
+3. In `about:config`, set `widget.use-xdg-desktop-portal.native-messaging-proxy` to `2`.
+4. Run `:call firenvim#install(0)` in Neovim and make sure that `~/.mozilla/native-messaging-hosts/firenvim.json` exists.
+5. Restart Firefox.
+
+If Firenvim still doesn't work, check that:
+
+- `flatpak override --user --show org.mozilla.firefox` lists `org.freedesktop.NativeMessagingProxy=talk`.
+- `journalctl --user -u xdg-native-messaging-proxy` doesn't contain errors.
 
 ## LibreWolf / Firefox: Local Network Access (LNA) blocks the WebSocket
 

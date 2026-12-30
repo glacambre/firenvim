@@ -338,6 +338,12 @@ function! s:firefox_config_exists() abort
                 let l:p = [s:get_windows_env_path('%APPDATA%'), 'Mozilla', 'Firefox']
         elseif !isdirectory(s:build_path(l:p))
                 let l:p = [$XDG_CONFIG_HOME, 'mozilla']
+                if !isdirectory(s:build_path(l:p))
+                        " Flatpak Firefox. The manifest still needs to be
+                        " installed in the regular directory, as this is where
+                        " xdg-native-messaging-proxy looks for it.
+                        let l:p = [$HOME, '.var', 'app', 'org.mozilla.firefox']
+                endif
         endif
         return isdirectory(s:build_path(l:p))
 endfunction
