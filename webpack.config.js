@@ -160,7 +160,10 @@ const chromeConfig = (config, env) => {
             "48": "firenvim48.png"
           }
           manifest["manifest_version"] = 3;
-          manifest["minimum_chrome_version"] = "146";
+          manifest["minimum_chrome_version"] = "148";
+          // Chrome serializes messages to JSON by default, which can't
+          // represent the binary data exchanged with Neovim.
+          manifest["message_serialization"] = "structured_clone";
           manifest["background"] = { "service_worker": "background.js" };
           manifest["action"] = manifest.browser_action;
           delete manifest.browser_action;

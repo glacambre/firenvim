@@ -34,19 +34,19 @@ If Firenvim still doesn't work, check that:
 
 ## LibreWolf / Firefox: Local Network Access (LNA) blocks the WebSocket
 
-Recent versions of Firefox and LibreWolf enable **Local Network Access** checks for WebSockets. Firenvim connects the editor frame to Neovim via `ws://127.0.0.1:<random-port>`, so if LNA is enforced for WebSockets the frame cannot connect and the Firenvim UI appears for a split second and immediately closes. The browser console will show an error like:
+Recent versions of Firefox and LibreWolf enable **Local Network Access** checks for WebSockets, which prevent the Firenvim frame from connecting to Neovim directly. When this happens, the Firenvim UI appears for a split second and immediately closes, and the browser console shows an error like:
 
 ```
 Firefox/LibreWolf can’t establish a connection to the server at ws://127.0.0.1:<port>/...
 ```
 
-`network.lna.local-network-to-localhost.skip-checks` does not help here because extension pages (`moz-extension://...`) are not treated as "private network" origins. There is currently no WebExtension API or per-extension LNA exception, so the only practical workaround is to disable LNA for WebSockets globally:
+Firenvim avoids this by connecting to Neovim from its background script, which isn't subject to these checks. This is the default on Firefox and its forks. If you see this error, make sure that your configuration doesn't set `websocket` to `"tab"` in `globalSettings`:
 
-- Open `about:config`.
-- Set `network.lna.websocket.enabled` to `false`.
-- Reload Firenvim or restart the browser.
+```lua
+vim.g.firenvim_config = { globalSettings = { websocket = "background" } }
+```
 
-Note that this removes LNA protection for **all** WebSocket connections (websites can then probe `127.0.0.1`/private IPs over WebSockets without a prompt), so it is a security/privacy trade-off.
+If you previously set `network.lna.websocket.enabled` to `false` in `about:config` to work around this issue, you can now reset it.
 
 ## Make sure the Neovim plugin is installed
 

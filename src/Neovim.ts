@@ -1,8 +1,18 @@
+import { BackgroundSocket } from "./BackgroundSocket";
 import { PageType } from "./page"
 import * as CanvasRenderer from "./renderer";
 import { Stdin } from "./Stdin";
 import { Stdout } from "./Stdout";
-import { ISiteConfig } from "./utils/configuration";
+import { getGlobalConf, ISiteConfig } from "./utils/configuration";
+
+function createSocket(port: number, password: string): WebSocket | BackgroundSocket {
+    if (getGlobalConf().websocket === "background") {
+        return new BackgroundSocket(port, password);
+    }
+    const socket = new WebSocket(`ws://127.0.0.1:${port}/${password}`);
+    socket.binaryType = "arraybuffer";
+    return socket;
+}
 
 export async function neovim(
         page: PageType,
@@ -28,8 +38,7 @@ export async function neovim(
     }));
 
     let prevNotificationPromise = Promise.resolve();
-    const socket = new WebSocket(`ws://127.0.0.1:${port}/${password}`);
-    socket.binaryType = "arraybuffer";
+    const socket = createSocket(port, password);
     socket.addEventListener("close", ((_: any) => {
         prevNotificationPromise = prevNotificationPromise.finally(() => page.killEditor());
     }));
