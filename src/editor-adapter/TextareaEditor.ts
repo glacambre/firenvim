@@ -63,7 +63,9 @@ export class TextareaEditor implements AbstractEditor {
             (this.elem as any).value = text;
         } else {
             if (this.options.preferHTML){
-                this.elem.innerHTML = text;
+                (this.elem as any).setHTML(text, {
+                    sanitizer: { comments: true, removeAttributes: [], removeElements: [] },
+                });
             } else {
                 this.elem.innerText = text;
             }

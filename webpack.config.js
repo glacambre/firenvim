@@ -160,6 +160,7 @@ const chromeConfig = (config, env) => {
             "48": "firenvim48.png"
           }
           manifest["manifest_version"] = 3;
+          manifest["minimum_chrome_version"] = "146";
           manifest["background"] = { "service_worker": "background.js" };
           manifest["action"] = manifest.browser_action;
           delete manifest.browser_action;
@@ -207,7 +208,7 @@ const firefoxConfig = (config, env) => {
               manifest.browser_specific_settings = {
                 "gecko": {
                   "id": "firenvim@lacamb.re",
-                  "strict_min_version": "128.0"
+                  "strict_min_version": "148.0"
                 }
               };
               manifest.version = package_json.version;
