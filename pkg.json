@@ -1,0 +1,11 @@
+{
+  "name": "firenvim",
+  "description": "A plugin enabling integrating Neovim into browsers",
+  "engines": {
+    "nvim": ">=0.7.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/glacambre/firenvim"
+  }
+}
