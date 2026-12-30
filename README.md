@@ -292,6 +292,21 @@ vim.g.firenvim_config = {
 }
 ```
 
+### Configuring how Firenvim connects to Neovim
+
+Firenvim talks to Neovim through a WebSocket. The `websocket` setting of `globalSettings` controls which part of the extension opens it:
+
+- `"tab"`: the Firenvim frame connects to Neovim directly. This is the default on Chrome.
+- `"background"`: the background script connects to Neovim and relays messages to and from the frame. This is the default on Firefox, because Firefox prevents frames embedded in web pages from connecting to localhost.
+
+```lua
+vim.g.firenvim_config = {
+    globalSettings = {
+        websocket = "background"
+    }
+}
+```
+
 ### Configuring the filename
 
 It is possible to configure the name of the file used by Firenvim with the `filename` localSetting. This setting is a format string where each element in curly braces will be replaced with a value and where the maximum length can be specified with a percentage. Possible format elements are `hostname` (= the domain name of the website), `pathname` (= the path of the page), `selector` (= the CSS selector of the text area), `timestamp` (= the current date) and `extension` (the language extension detected by Firenvim when used on a code editor or `txt` otherwise). For example:

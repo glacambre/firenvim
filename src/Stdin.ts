@@ -1,8 +1,9 @@
 import * as msgpack from "msgpack-lite";
+import { BackgroundSocket } from "./BackgroundSocket";
 
 export class Stdin {
 
-    constructor(private socket: WebSocket) {}
+    constructor(private socket: WebSocket | BackgroundSocket) {}
 
     public write(reqId: number, method: string, args: any[]) {
         const req = [0, reqId, method, args];

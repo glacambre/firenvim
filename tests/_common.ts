@@ -795,6 +795,22 @@ export const testWorksInFrame = retryTest(withLocalPage("parentframe.html", asyn
         expect(await input.getAttribute("value")).toBe("a");
 }));
 
+export const testWebsocketSetting = (value: "tab" | "background") => retryTest(withLocalPage("simple.html", async (testTitle: string, server: any, driver: webdriver.WebDriver) => {
+        const vimrcContent = await readVimrc();
+        await writeVimrc(`
+let g:firenvim_config = { 'globalSettings': { 'websocket': '${value}' } }
+${vimrcContent}
+                `);
+        await reloadNeovim(server, driver);
+        const [input, span] = await createFirenvimFor(server, driver, By.id("content-input"));
+        await sendKeys(driver, "iWebsocket works!".split("")
+                       .concat(webdriver.Key.ESCAPE)
+                       .concat(":wq!".split(""))
+                       .concat(webdriver.Key.ENTER));
+        await driver.wait(Until.stalenessOf(span), WAIT_DELAY, "Firenvim span did not go stale.");
+        await driver.wait(async () => (await input.getAttribute("value")) === "Websocket works!", WAIT_DELAY, "Input value did not change");
+}));
+
 export const testIgnoreKeys = retryTest(withLocalPage("simple.html", async (testTitle: string, server: any, driver: webdriver.WebDriver) => {
         const vimrcContent = await readVimrc();
         await writeVimrc(`

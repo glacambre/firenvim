@@ -1,3 +1,5 @@
+import { isChrome } from "./utils";
+
 // These modes are defined in https://github.com/neovim/neovim/blob/master/src/nvim/cursor_shape.c
 export type NvimMode = "all"
   | "normal"
@@ -38,6 +40,7 @@ export type GlobalSettings = {
   "<CS-w>": "default" | "noop",
   ignoreKeys: { [key in NvimMode]: string[] },
   cmdlineTimeout: number,
+  websocket: "tab" | "background",
 }
 
 export interface IConfig {
@@ -91,6 +94,11 @@ export function mergeWithDefaults(os: string, settings: any): IConfig {
     makeDefaults(settings.globalSettings, "ignoreKeys", {});
     // #1050: cursor sometimes covered by command line
     makeDefaults(settings.globalSettings, "cmdlineTimeout", 3000);
+    // "websocket": "tab" | "background"
+    // Which context connects to Neovim. Firefox's Local Network Access checks
+    // prevent frames embedded in web pages from connecting to localhost, so
+    // messages have to go through the background script there.
+    makeDefaults(settings.globalSettings, "websocket", isChrome() ? "tab" : "background");
 
     // "alt": "all" | "alphanum"
     // #202: Only register alt key on alphanums to let swedish osx users type

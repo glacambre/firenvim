@@ -30,6 +30,7 @@ import {
  testGuifont,
  testHideEditor,
  testIgnoreKeys,
+ testWebsocketSetting,
  testFocusInput,
  testInputFocusedAfterLeave,
  testInputResizes,
@@ -190,6 +191,7 @@ describe("Chrome", () => {
         t("Monaco editor", testMonaco);
         t("Span removed", testDisappearing);
         t("Ignoring keys", testIgnoreKeys);
+        t("Websocket setting (background)", testWebsocketSetting("background"));
         t("Browser shortcuts", testBrowserShortcuts);
         t("Frame browser shortcuts", testFrameBrowserShortcuts, 30000);
         t("Takeover: nonempty", testTakeoverNonEmpty);

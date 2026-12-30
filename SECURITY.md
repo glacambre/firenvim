@@ -15,13 +15,15 @@ When you open a new tab, the content script adds event listeners to text areas. 
 
 When it is created, the frame script asks the background script for the port and password of the Neovim process it started earlier by using a webextension-only API. The frame script then creates a plaintext (as opposed to TLS) [WebSocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API/Writing_WebSocket_client_applications) and sends the password as part of the websocket handshake.
 
+If the `websocket` setting is `"background"` (the default on Firefox), the background script creates the WebSocket instead of the frame script, and relays messages between the two over a [runtime port](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/runtime/Port). Only Firenvim's own scripts can open this port: web pages and other extensions can't.
+
 When the Neovim process notices a new connection, it makes sure that:
 - The password is in the handshake.
 - The handshake really is a websocket handshake.
 
 If any of these conditions isn't met, the Neovim process closes its socket and port and then shuts itself down.
 
-After a successful websocket handshake, the frame script and Neovim process communicate with Neovim's msgpack-rpc protocol.
+After a successful websocket handshake, the frame script and Neovim process communicate (directly or through the background script) with Neovim's msgpack-rpc protocol.
 
 ## Threats
 

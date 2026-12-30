@@ -1,4 +1,5 @@
 import * as msgpack from "msgpack-lite";
+import { BackgroundSocket } from "./BackgroundSocket";
 import { EventEmitter } from "./EventEmitter";
 
 type MessageKind = "request" | "response" | "notification";
@@ -17,7 +18,7 @@ export class Stdout extends EventEmitter<MessageKind, MessageHandler>{
     };
     private decoder = msgpack.Decoder(this.msgpackConfig);
 
-    constructor(private socket: WebSocket) {
+    constructor(private socket: WebSocket | BackgroundSocket) {
         super();
         this.socket.addEventListener("message", this.onMessage.bind(this));
         this.decoder.on("data", this.onDecodedChunk.bind(this));

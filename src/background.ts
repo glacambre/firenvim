@@ -14,6 +14,7 @@
  * The background process mostly acts as a slave for the browserAction and
  * content scripts. It rarely acts on its own.
  */
+import { BackgroundMessage, ConnectMessage, PORT_NAME } from "./BackgroundSocket";
 import { getGlobalConf, mergeWithDefaults } from "./utils/configuration";
 import { editorClasses } from "./editor-adapter/rpc";
 
@@ -364,6 +365,36 @@ browser.runtime.onMessage.addListener(async (request: any, sender: any, _sendRes
         throw new Error(`Error: unhandled content request: ${JSON.stringify(request)}.`);
     }
     return fn(sender, request.args !== undefined ? request.args : []);
+});
+
+// Relays messages between a frame and its Neovim instance when the "websocket"
+// setting is "background". See BackgroundSocket.ts for the frame's side.
+browser.runtime.onConnect.addListener((port: any) => {
+    /* istanbul ignore next */
+    if (port.name !== PORT_NAME) {
+        return;
+    }
+    const post = (message: BackgroundMessage) => port.postMessage(message);
+    let socket: WebSocket;
+    port.onMessage.addListener((message: any) => {
+        if (socket !== undefined) {
+            socket.send(message);
+            return;
+        }
+        const { port: nvimPort, password } = message as ConnectMessage;
+        try {
+            socket = new WebSocket(`ws://127.0.0.1:${nvimPort}/${password}`);
+        } catch (e) {
+            console.error(e);
+            port.disconnect();
+            return;
+        }
+        socket.binaryType = "arraybuffer";
+        socket.addEventListener("open", () => post({ type: "open" }));
+        socket.addEventListener("message", ({ data }) => post({ type: "data", data }));
+        socket.addEventListener("close", () => port.disconnect());
+    });
+    port.onDisconnect.addListener(() => socket?.close());
 });
 
 browser.tabs.onActivated.addListener(tab => {
