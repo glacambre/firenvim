@@ -32,6 +32,28 @@ If Firenvim still doesn't work, check that:
 - `flatpak override --user --show org.mozilla.firefox` lists `org.freedesktop.NativeMessagingProxy=talk`.
 - `journalctl --user -u xdg-native-messaging-proxy` doesn't contain errors.
 
+## AppArmor blocking Firenvim
+
+Some distributions (e.g. Ubuntu) ship AppArmor profiles that can prevent browsers from running the firenvim script. `firenvim#install()` prints a warning when it finds that an enforced AppArmor profile seems to apply to your browser. It can't tell whether the profile actually blocks Firenvim, so ignore the warning if Firenvim works.
+
+To confirm that AppArmor is the problem, try to use Firenvim and then run:
+
+```sh
+sudo journalctl -k | grep 'apparmor="DENIED"' | grep firenvim
+```
+
+If this prints anything, allow your browser to run the firenvim script:
+
+1. Find the file that defines your browser's profile in `/etc/apparmor.d` (e.g. `/etc/apparmor.d/usr.bin.firefox`) and check which file from `/etc/apparmor.d/local` it includes (e.g. `local/usr.bin.firefox`).
+2. Add the following line to that local file, adjusting the path if you set `$XDG_DATA_HOME`. Note that this lets Neovim run outside of the browser's AppArmor sandbox:
+
+    ```
+    owner @{HOME}/.local/share/firenvim/firenvim Ux,
+    ```
+
+3. Reload the profile, e.g. `sudo apparmor_parser -r /etc/apparmor.d/usr.bin.firefox`.
+4. Restart your browser.
+
 ## LibreWolf / Firefox: Local Network Access (LNA) blocks the WebSocket
 
 Recent versions of Firefox and LibreWolf enable **Local Network Access** checks for WebSockets, which prevent the Firenvim frame from connecting to Neovim directly. When this happens, the Firenvim UI appears for a split second and immediately closes, and the browser console shows an error like:
