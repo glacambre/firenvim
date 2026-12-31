@@ -986,6 +986,37 @@ function! s:get_firenvim_script_path() abort
 	return s:build_path([s:get_data_dir_path(), s:get_executable_name()])
 endfunction
 
+function! s:get_apparmor_profile(browser) abort
+        " Browsers whose binaries aren't named like their firenvim config
+        let l:binary = get({
+                \ 'brave-origin': 'brave',
+                \ 'chrome-canary': 'chrome',
+                \ 'chrome-dev': 'chrome',
+                \ 'edge': 'msedge',
+                \ 'ungoogled-chromium': 'chromium',
+        \}, a:browser, a:browser)
+        " Profiles are either named after the program (`firefox`) or after a
+        " glob matching its path (`/usr/lib/firefox/firefox{,*[^s][^h]}`).
+        let l:pattern = '\c\%(^\|[^a-z]\)' . l:binary . '\%([^a-z]\|$\)'
+        for l:name_path in glob('/sys/kernel/security/apparmor/policy/profiles/*/name', v:true, v:true)
+                try
+                        let l:profile = get(readfile(l:name_path), 0, '')
+                        let l:mode = get(readfile(fnamemodify(l:name_path, ':h') . '/mode'), 0, '')
+                catch
+                        continue
+                endtry
+                " Snaps start native messaging hosts through a portal, their
+                " AppArmor profile doesn't matter.
+                if l:profile =~# '^snap\.'
+                        continue
+                endif
+                if index(['enforce', 'kill', 'user'], l:mode) >= 0 && l:profile =~# l:pattern
+                        return l:profile
+                endif
+        endfor
+        return ''
+endfunction
+
 " At first, is_wsl is set to false, even on WSL. This lets us install firenvim
 " on the wsl side, in case people want to use a wsl browser.
 " Then, we set is_wsl to true if we're on wsl and launch firenvim#install
@@ -1100,6 +1131,13 @@ function! firenvim#internal_install(...) abort
                 call s:maybe_execute('setfperm', l:manifest_path, 'rw-------')
 
                 echo 'Installed native manifest for ' . l:name . '.'
+
+                if !has('win32') && !s:is_wsl
+                        let l:apparmor_profile = s:get_apparmor_profile(l:name)
+                        if !empty(l:apparmor_profile)
+                                echo 'WARNING: AppArmor profile "' . l:apparmor_profile . '" might prevent ' . l:name . ' from running ' . l:execute_nvim_path . '. If Firenvim does not work, see the AppArmor section of TROUBLESHOOTING.md.'
+                        endif
+                endif
 
                 if has('win32') || s:is_wsl
                         " On windows, also create a registry key. We do this
