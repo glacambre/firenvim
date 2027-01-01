@@ -1,0 +1,84 @@
+name: Publish
+
+on:
+  release:
+    types:
+    - released
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    environment: stores
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@master
+      with:
+        persist-credentials: false
+    - name: Install NPM dependencies
+      run: npm ci
+    - name: Download release package
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        gh release download ${TAG:+"$TAG"} --pattern firefox-latest.xpi --dir target
+        unzip target/firefox-latest.xpi -d target/firefox
+    - name: Archive sources
+      run: git archive --format=tar.gz --output=target/firenvim-firefox-sources.tar.gz HEAD
+    - name: Check credentials (dry run only)
+      if: github.event_name != 'release'
+      env:
+        WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+        WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+      run: node check-amo.js
+    - name: Submit to addons.mozilla.org
+      if: github.event_name == 'release'
+      env:
+        WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+        WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+      run: >
+        ./node_modules/.bin/web-ext sign
+        --channel listed
+        --source-dir target/firefox
+        --artifacts-dir target/signed
+        --upload-source-code target/firenvim-firefox-sources.tar.gz
+        --approval-timeout 0
+
+  chrome:
+    runs-on: ubuntu-latest
+    environment: stores
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@master
+      with:
+        persist-credentials: false
+    - name: Download release package
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ github.event.release.tag_name }}
+      run: gh release download ${TAG:+"$TAG"} --pattern chrome.zip --dir target
+    - name: Check credentials (dry run only)
+      if: github.event_name != 'release'
+      env:
+        CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+        CHROME_SERVICE_ACCOUNT_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_KEY }}
+      run: node publish-chrome.js --dry-run target/chrome.zip
+    - name: Submit to the Chrome Web Store
+      if: github.event_name == 'release'
+      env:
+        CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+        CHROME_SERVICE_ACCOUNT_KEY: ${{ secrets.CHROME_SERVICE_ACCOUNT_KEY }}
+      run: node publish-chrome.js target/chrome.zip
