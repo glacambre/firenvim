@@ -322,6 +322,19 @@ export const testNestedDynamicTextareas = retryTest(withLocalPage("dynamic_neste
         expect(await txtarea.getAttribute("value")).toMatch("Test");
 }));
 
+// form.id is the input named "id" rather than a string, see #1570
+export const testClobberedId = retryTest(withLocalPage("clobbered_id.html", async (testTitle: string, server: any, driver: webdriver.WebDriver) => {
+        const [input, span] = await createFirenvimFor(server, driver, By.css("textarea"));
+        await sendKeys(driver, "aTest".split("")
+                .concat(webdriver.Key.ESCAPE)
+                .concat(":wq!".split(""))
+                .concat(webdriver.Key.ENTER)
+        );
+        await driver.wait(Until.stalenessOf(span), WAIT_DELAY, "Firenvim span did not go stale.");
+        await driver.wait(async () => (await input.getAttribute("value") !== ""), WAIT_DELAY, "Input value did not change");
+        expect(await input.getAttribute("value")).toMatch("Test");
+}));
+
 // Purges a preloaded instance by creating a new frame, focusing it and quitting it
 export function reloadNeovim(server: any, driver: webdriver.WebDriver) {
         return server.updateSettings();
