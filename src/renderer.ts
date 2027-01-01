@@ -27,8 +27,8 @@ function setFontString (state: State, s : string) {
     state.context.font = fontString;
     invalidateMetrics();
 }
-function glyphId(char: string, high: number) {
-    return char + "-" + high;
+function glyphId(char: string, high: number, width: number) {
+    return char + "-" + high + "-" + width;
 }
 function setCanvasDimensions (cvs: HTMLCanvasElement, width: number, height: number) {
     cvs.width = width * window.devicePixelRatio;
@@ -308,6 +308,10 @@ export function getGlyphInfo (state: State) {
 function measureWidth(state: State, char: string) {
     const charWidth = getGlyphInfo(state)[0];
     return Math.ceil(state.context.measureText(char).width / charWidth) * charWidth;
+}
+
+function getCellSpan(row: string[], x: number) {
+    return row[x + 1] === "" ? 2 : 1;
 }
 
 export function getLogicalSize() {
@@ -956,11 +960,11 @@ function paint (_: DOMHighResTimeStamp) {
                             continue;
                         }
                         const pixelX = x * charWidth;
-                        const id = glyphId(row[x], rowHigh[x]);
+                        const width = getCellSpan(row, x) * charWidth;
+                        const id = glyphId(row[x], rowHigh[x], width);
 
                         if (glyphCache[id] === undefined) {
                             const cellHigh = highlights[rowHigh[x]];
-                            const width = Math.ceil(measureWidth(state, row[x]) / charWidth) * charWidth;
                             let background = cellHigh.background || highlights[0].background;
                             let foreground = cellHigh.foreground || highlights[0].foreground;
                             if (cellHigh.reverse) {
@@ -1062,7 +1066,7 @@ function paint (_: DOMHighResTimeStamp) {
             // vertical/horizontal if needed.
             const cursorWidth = cursor.x * charWidth;
             let cursorHeight = cursor.y * charHeight;
-            let width = charWidth;
+            let width = getCellSpan(charactersGrid[cursor.y], cursor.x) * charWidth;
             let height = charHeight;
             if (info.cursor_shape === "vertical") {
                 width = 1;
