@@ -1,0 +1,6 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Allow actions to be referenced by tag or branch, not just by hash.
+        "*": ref-pin

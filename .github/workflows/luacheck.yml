@@ -8,6 +8,9 @@ on:
     branches:
     - '*'
 
+permissions:
+  contents: read
+
 jobs:
   luacheck:
     strategy:
@@ -18,6 +21,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@master
+      with:
+        persist-credentials: false
     - name: Install luacheck
       run: sudo apt-get install lua-check
     - name: Run luacheck
