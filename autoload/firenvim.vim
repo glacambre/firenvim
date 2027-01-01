@@ -173,6 +173,19 @@ function! s:get_windows_env_path(env) abort
 endfunction
 
 
+function! s:get_server_error(exception) abort
+        let l:own_module = resolve(s:build_path([s:script_dir, 'lua', 'firenvim.lua']))
+        let l:conflicts = nvim_get_runtime_file('lua/firenvim.lua', v:true)
+                                \ + nvim_get_runtime_file('lua/firenvim/init.lua', v:true)
+        call map(l:conflicts, {_, path -> resolve(fnamemodify(path, ':p'))})
+        call filter(l:conflicts, {_, path -> path !=# l:own_module})
+        if len(l:conflicts) > 0
+                return "Firenvim's lua module conflicts with " . join(l:conflicts, ', ')
+                                        \ . '. Please rename your module, e.g. to "firenvim-config".'
+        endif
+        return 'Firenvim failed to start its server: ' . a:exception
+endfunction
+
 " Entry point of the vim-side of the extension.
 " This function does the following things:
 " - Get a security token from Neovim's stdin
@@ -225,10 +238,15 @@ function! firenvim#run() abort
                 endif
 
                 if has_key(l:params, 'newInstance') && l:params['newInstance']
-                        let l:port = luaeval("require('firenvim').start_server('" .
-                                                \ l:params['password'] .
-                                                \ "')")
-                        let l:result['port'] = l:port
+                        try
+                                let l:port = luaeval("require('firenvim').start_server('" .
+                                                        \ l:params['password'] .
+                                                        \ "')")
+                                let l:result['port'] = l:port
+                        catch
+                                let l:result['messages'] = get(l:result, 'messages', [])
+                                                        \ + [s:get_server_error(v:exception)]
+                        endtry
                 endif
 
                 let l:response = ''
