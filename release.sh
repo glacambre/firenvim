@@ -110,17 +110,11 @@ git tag "v$newVersion"
 # Add finishing touches to chrome manifest
 sed 's/"key":\s*"[^"]*",//' -i target/chrome/manifest.json
 
-# Generate bundles that need to be uploaded to chrome/firefox stores
+# Generate bundle that needs to be uploaded to the chrome store
 rm -f target/chrome.zip
 zip --junk-paths target/chrome.zip target/chrome/*
-git archive "v$newVersion" > target/firenvim-firefox-sources.tar
-gzip target/firenvim-firefox-sources.tar
 
 # Everything went fine, we can push
 git push
 git push --tags
 gh release create "$newVersion" target/chrome.zip target/xpi/firefox-latest.xpi
-
-firefox --private-window 'https://chrome.google.com/webstore/devconsole/g06704558984641971849/egpjdkipkomnmjhjmdamaniclmdlobbo/edit?hl=en'
-sleep 1
-firefox --private-window 'https://addons.mozilla.org/en-US/developers/addon/firenvim/versions/submit/'
