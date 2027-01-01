@@ -8,6 +8,9 @@ on:
     branches:
     - '*'
 
+permissions:
+  contents: read
+
 env:
   TESTING: 1
 
@@ -18,6 +21,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@master
+      with:
+        persist-credentials: false
     - name: Install NPM dependencies
       run: npm ci
     - name: Run addons-linter
@@ -25,6 +30,13 @@ jobs:
 
   test:
     needs: lint
+
+    permissions:
+      contents: read
+      # Required by action-compare-coverage to download the baseline coverage.
+      actions: read
+      # Required by action-compare-coverage to create the "Coverage" check run.
+      checks: write
 
     strategy:
       fail-fast: false
@@ -38,6 +50,8 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@master
+      with:
+        persist-credentials: false
     - name: Install ffmpeg (Linux)
       if: matrix.os == 'ubuntu'
       run: sudo apt update -y && sudo apt install -y ffmpeg

@@ -8,6 +8,9 @@ on:
     branches:
     - '*'
 
+permissions:
+  contents: read
+
 jobs:
   shellcheck:
     strategy:
@@ -18,5 +21,7 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@master
+      with:
+        persist-credentials: false
     - name: Run Shellcheck
       run: find . -iname "*.sh" -exec shellcheck "{}" "+"
