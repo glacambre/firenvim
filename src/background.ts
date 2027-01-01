@@ -209,6 +209,13 @@ function createNewInstance(): Promise<{ kill: () => void; password: string; port
             checkVersion(resp.version);
             warnUnexpectedMessages(resp.messages);
             applySettings(resp.settings).finally(() => {
+                /* istanbul ignore next */
+                if (typeof resp.port !== "number") {
+                    // May happen in case of server startup errors
+                    nvim.disconnect();
+                    reject("Neovim failed to start the Firenvim server.");
+                    return;
+                }
                 resolve({
                     kill: () => nvim.disconnect(),
                     password,
