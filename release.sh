@@ -1,4 +1,5 @@
 #!/bin/sh -e
+# Publication dry-run: gh workflow run publish.yml --ref master
 
 if ! [ -e ./package.json ] ; then
         echo "Not in firenvim repository. Aborting."
@@ -118,3 +119,10 @@ zip --junk-paths target/chrome.zip target/chrome/*
 git push
 git push --tags
 gh release create "$newVersion" target/chrome.zip target/xpi/firefox-latest.xpi
+for i in 10 9 8 7 6 5 4 3 2 1 ; do
+        echo "Checking in on publishing workflow in $i seconds"
+        sleep 1
+done
+runId="$(gh run list --workflow publish.yml --branch "$newVersion" --limit 1 --json databaseId --jq '.[].databaseId')"
+echo "On failure: gh run rerun $runId --failed"
+gh run watch --exit-status "$runId"
