@@ -240,8 +240,10 @@ export function parseGuifont(guifont: string, defaults: any) {
 export function computeSelector(element: HTMLElement) {
     function uniqueSelector(e: HTMLElement): string {
         // Only matching alphanumeric selectors because others chars might have special meaning in CSS
-        if (e.id && e.id.match("^[a-zA-Z0-9_-]+$")) {
-            const id = e.tagName + `[id="${e.id}"]`;
+        // Don't use e.id: if e is a form that has an input named "id", e.id is that input (#1570)
+        const idAttr = e.getAttribute("id");
+        if (idAttr && idAttr.match("^[a-zA-Z0-9_-]+$")) {
+            const id = e.tagName + `[id="${idAttr}"]`;
             if (document.querySelectorAll(id).length === 1) {
                 return id;
             }

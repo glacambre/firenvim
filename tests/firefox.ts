@@ -16,6 +16,7 @@ import {
  testAce,
  // testBrowserShortcuts,
  testFrameBrowserShortcuts,
+ testClobberedId,
  testCodemirror,
  testContentEditable,
  testConfigPriorities,
@@ -182,6 +183,7 @@ describe("Firefox", () => {
         t("FocusNextPrev2", testFocusNextPrev2);
         t("Dynamically created elements", testDynamicTextareas);
         t("Dynamically created nested elements", testNestedDynamicTextareas);
+        t("Form with an input named id", testClobberedId);
         t("Large buffers", testLargeBuffers);
         t("Modifiers work", testModifiers);
         t("Config priorities", testConfigPriorities);
