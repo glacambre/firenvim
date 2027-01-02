@@ -159,7 +159,7 @@ const chromeConfig = (config, env) => {
           // MV3 forbids 'unsafe-eval'/'unsafe-inline' in extension_pages CSP.
           // The default ('script-src \'self\'; object-src \'self\'') is what
           // we'd set anyway and works for the testing build, since neither
-          // the runtime code nor the nyc-instrumented test code uses eval.
+          // the runtime code nor the instrumented test code uses eval.
           content = JSON.stringify(manifest, undefined, 3);
         }
         return content;
