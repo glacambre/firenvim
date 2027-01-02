@@ -150,7 +150,7 @@ jobs:
       run: npm run webpack -- --env=${{ matrix.browser }}-testing
     - name: Instrument Firenvim (Linux/Firefox/Stable only)
       if: matrix.os == 'ubuntu' && matrix.browser == 'firefox' && matrix.neovim == 'stable'
-      run: npm run nyc -- instrument --in-place target/${{ matrix.browser }}
+      run: npm run instrument -- target/${{ matrix.browser }}
     - name: Pack Firenvim (Firefox)
       if: matrix.browser == 'firefox'
       run: npm run pack

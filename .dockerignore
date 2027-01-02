@@ -12,4 +12,5 @@ npm-debug.log
 target/
 tests/pages/github.html
 .nyc_output
+coverage/
 failures.txt
