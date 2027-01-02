@@ -525,6 +525,20 @@ function! s:edge_config_exists() abort
         return isdirectory(s:build_path(l:p))
 endfunction
 
+function! s:edge_canary_config_exists() abort
+        let l:p = [$HOME, '.config', 'microsoft-edge-canary']
+        if has('mac')
+                let l:p = [$HOME, 'Library', 'Application Support', 'Microsoft Edge Canary']
+        elseif has('win32')
+                let l:p = [$HOME, 'AppData', 'Local', 'Microsoft', 'Edge SxS']
+        elseif s:is_wsl
+                let l:p = [s:get_windows_env_path('%LOCALAPPDATA%'), 'Microsoft', 'Edge SxS']
+        elseif !empty($XDG_CONFIG_HOME)
+                let l:p = [$XDG_CONFIG_HOME, 'microsoft-edge-canary']
+        end
+        return isdirectory(s:build_path(l:p))
+endfunction
+
 function! s:helium_config_exists() abort
         let l:p = [$HOME, '.config', 'net.imput.helium']
         if has('mac')
@@ -610,6 +624,18 @@ function! s:get_edge_manifest_dir_path() abort
                 return s:build_path([$XDG_CONFIG_HOME, 'microsoft-edge', 'NativeMessagingHosts'])
         end
         return s:build_path([$HOME, '.config', 'microsoft-edge', 'NativeMessagingHosts'])
+endfunction
+
+function! s:get_edge_canary_manifest_dir_path() abort
+        if has('mac')
+                return s:build_path([$HOME, 'Library', 'Application Support', 'Microsoft Edge Canary', 'NativeMessagingHosts'])
+        elseif has('win32') || s:is_wsl
+                return s:get_data_dir_path()
+        end
+        if !empty($XDG_CONFIG_HOME)
+                return s:build_path([$XDG_CONFIG_HOME, 'microsoft-edge-canary', 'NativeMessagingHosts'])
+        end
+        return s:build_path([$HOME, '.config', 'microsoft-edge-canary', 'NativeMessagingHosts'])
 endfunction
 
 function! s:get_chrome_dev_manifest_dir_path() abort
@@ -935,6 +961,12 @@ function! s:get_browser_configuration() abort
                         \ 'manifest_dir_path': function('s:get_edge_manifest_dir_path'),
                         \ 'registry_key': 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\firenvim',
                 \},
+                \'edge-canary': {
+                        \ 'has_config': s:edge_canary_config_exists(),
+                        \ 'manifest_content': function('s:get_chrome_manifest'),
+                        \ 'manifest_dir_path': function('s:get_edge_canary_manifest_dir_path'),
+                        \ 'registry_key': 'HKCU:\Software\Microsoft\Edge SxS\NativeMessagingHosts\firenvim',
+                \},
                 \'firefox': {
                         \ 'has_config': s:firefox_config_exists(),
                         \ 'manifest_content': function('s:get_firefox_manifest'),
@@ -990,6 +1022,7 @@ function! s:get_browser_configuration() abort
                 call remove(l:browsers, 'brave')
                 call remove(l:browsers, 'brave-origin')
                 call remove(l:browsers, 'chrome-dev')
+                call remove(l:browsers, 'edge-canary')
                 call remove(l:browsers, 'opera')
                 call remove(l:browsers, 'ungoogled-chromium')
                 call remove(l:browsers, 'vivaldi')
@@ -1011,6 +1044,7 @@ function! s:get_apparmor_profile(browser) abort
                 \ 'chrome-canary': 'chrome',
                 \ 'chrome-dev': 'chrome',
                 \ 'edge': 'msedge',
+                \ 'edge-canary': 'msedge',
                 \ 'ungoogled-chromium': 'chromium',
         \}, a:browser, a:browser)
         " Profiles are either named after the program (`firefox`) or after a
