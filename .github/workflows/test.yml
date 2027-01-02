@@ -25,8 +25,8 @@ jobs:
         persist-credentials: false
     - name: Install NPM dependencies
       run: npm ci
-    - name: Run addons-linter
-      run: 'npm run build && npm run pack && "./node_modules/.bin/addons-linter" target/xpi/firefox-latest.xpi' 
+    - name: Lint add-on
+      run: npm run build && npm run pack && npm run lint
 
   test:
     needs: lint
