@@ -4,13 +4,65 @@ end
 
 local utils = require("firenvim-utils")
 
+local unpack_fn = table.unpack or unpack
+
 local opcodes = {
+        continuation = 0,
         text = 1,
         binary = 2,
         close = 8,
         ping = 9,
         pong = 10,
 }
+
+local function read_u16_be(str, offset)
+        local b1, b2 = string.byte(str, offset, offset + 1)
+        return b1 * 256 + b2
+end
+
+local function read_u64_be(str, offset)
+        local b1, b2, b3, b4, b5, b6, b7, b8 = string.byte(str, offset, offset + 7)
+        return ((((((b1 * 256 + b2) * 256 + b3) * 256 + b4) * 256 + b5) * 256 + b6) * 256 + b7) * 256 + b8
+end
+
+local function ensure_bytes(buf, needed)
+        if #buf >= needed then
+                return buf
+        end
+        local parts = { buf }
+        local total = #buf
+        while total < needed do
+                local chunk = coroutine.yield(nil)
+                if #chunk > 0 then
+                        parts[#parts + 1] = chunk
+                        total = total + #chunk
+                end
+        end
+        return table.concat(parts)
+end
+
+local function unmask_payload(frame, payload_start, payload_length, m1, m2, m3, m4)
+        if payload_length == 0 then
+                return ""
+        end
+        local mask = { m1, m2, m3, m4 }
+        local chunks = {}
+        local chunk_size = 4096
+        local payload_end = payload_start + payload_length - 1
+        local j = 1
+        for base = payload_start, payload_end, chunk_size do
+                local stop = math.min(base + chunk_size - 1, payload_end)
+                local out = {}
+                local idx = 0
+                for i = base, stop do
+                        idx = idx + 1
+                        out[idx] = bit.bxor(string.byte(frame, i), mask[j])
+                        j = (j % 4) + 1
+                end
+                chunks[#chunks + 1] = string.char(unpack_fn(out, 1, idx))
+        end
+        return table.concat(chunks)
+end
 
 -- The client's handshake is described here: https://tools.ietf.org/html/rfc6455#section-4.2.1
 local function parse_headers()
@@ -53,67 +105,62 @@ end
 -- Frames are described here: https://tools.ietf.org/html/rfc6455#section-5.2
 local function decode_frame()
         local frame = ""
-        local result = {}
         while true do
-                local current_byte = 1
+                local result = {}
                 -- We need at least the first two bytes of header in order to
                 -- start doing any kind of useful work:
                 -- - One for the fin/rsv/opcode fields
                 -- - One for the mask + payload length
-                while (string.len(frame) < 2) do
-                        frame = frame .. coroutine.yield(nil)
-                end
+                frame = ensure_bytes(frame, 2)
 
-                result.fin = bit.band(bit.rshift(string.byte(frame, current_byte), 7), 1) == 1
-                result.rsv1 = bit.band(bit.rshift(string.byte(frame, current_byte), 6), 1) == 1
-                result.rsv2 = bit.band(bit.rshift(string.byte(frame, current_byte), 5), 1) == 1
-                result.rsv3 = bit.band(bit.rshift(string.byte(frame, current_byte), 4), 1) == 1
-                result.opcode = bit.band(string.byte(frame, current_byte), 15)
-                current_byte = current_byte + 1
+                local b1, b2 = string.byte(frame, 1, 2)
+                result.fin = bit.band(bit.rshift(b1, 7), 1) == 1
+                result.rsv1 = bit.band(bit.rshift(b1, 6), 1) == 1
+                result.rsv2 = bit.band(bit.rshift(b1, 5), 1) == 1
+                result.rsv3 = bit.band(bit.rshift(b1, 4), 1) == 1
+                result.opcode = bit.band(b1, 15)
 
-                result.mask = bit.rshift(string.byte(frame, current_byte), 7) == 1
-                result.payload_length = bit.band(string.byte(frame, current_byte), 127)
-                current_byte = current_byte + 1
+                result.mask = bit.rshift(b2, 7) == 1
+                result.payload_length = bit.band(b2, 127)
+                local current_byte = 3
 
                 if result.payload_length == 126 then
                         -- Payload length is on the next two bytes, make sure
                         -- they're present
-                        while (string.len(frame) < current_byte + 2) do
-                                frame = frame .. coroutine.yield(nil)
-                        end
-
-                        result.payload_length = utils.to_16_bits_number(string.sub(frame, current_byte))
+                        frame = ensure_bytes(frame, current_byte + 1)
+                        result.payload_length = read_u16_be(frame, current_byte)
                         current_byte = current_byte + 2
                 elseif result.payload_length == 127 then
                         -- Payload length is on the next eight bytes, make sure
                         -- they're present
-                        while (string.len(frame) < current_byte + 8) do
-                                frame = frame .. coroutine.yield(nil)
-                        end
-                        result.payload_length = utils.to_64_bits_number(string.sub(frame, current_byte))
-                        print("Warning: payload length on 64 bits. Estimated:" .. result.payload_length)
+                        frame = ensure_bytes(frame, current_byte + 7)
+                        result.payload_length = read_u64_be(frame, current_byte)
                         current_byte = current_byte + 8
                 end
 
-                while string.len(frame) < current_byte + result.payload_length do
-                        frame = frame .. coroutine.yield(nil)
+                local mask_len = result.mask and 4 or 0
+                frame = ensure_bytes(frame, current_byte + mask_len + result.payload_length - 1)
+
+                if result.mask then
+                        local m1, m2, m3, m4 = string.byte(frame, current_byte, current_byte + 3)
+                        result.masking_key = string.sub(frame, current_byte, current_byte + 3)
+                        current_byte = current_byte + 4
+                        result.payload = unmask_payload(frame, current_byte, result.payload_length, m1, m2, m3, m4)
+                else
+                        result.payload = result.payload_length == 0 and ""
+                                or string.sub(frame, current_byte, current_byte + result.payload_length - 1)
                 end
 
-                result.masking_key = string.sub(frame, current_byte, current_byte + 4)
-                current_byte = current_byte + 4
-
-                result.payload = ""
-                local payload_end = current_byte + result.payload_length - 1
-                local j = 1
-                for i = current_byte, payload_end do
-                        result.payload = result.payload .. string.char(bit.bxor(
-                                        string.byte(frame, i),
-                                        string.byte(result.masking_key, j)
-                                ))
-                        j = (j % 4) + 1
+                current_byte = current_byte + result.payload_length
+                local rest = string.sub(frame, current_byte)
+                local next_chunk = coroutine.yield(result)
+                if #rest == 0 then
+                        frame = next_chunk
+                elseif #next_chunk == 0 then
+                        frame = rest
+                else
+                        frame = rest .. next_chunk
                 end
-                current_byte = payload_end + 1
-                frame = string.sub(frame, current_byte) .. coroutine.yield(result)
         end
 end
 
