@@ -1,6 +1,5 @@
 const fs = require("fs");
 const path = require("path");
-const ProvidePlugin = require("webpack").ProvidePlugin;
 const CopyWebPackPlugin = require("copy-webpack-plugin");
 const sharp = require("sharp");
 
@@ -111,24 +110,6 @@ const config = {
     rules: [
       // Load ts files with ts-loader
       { test: /\.tsx?$/, loader: "ts-loader" },
-      // For non-firefox browsers, we need to load a polyfill for the "browser"
-      // object. This polyfill is loaded through webpack's Provide plugin.
-      // Unfortunately, this plugin is pretty dumb and tries to provide an
-      // empty object named "browser" to the webextension-polyfill library.
-      // This results in the library not creating a browser object. The
-      // following line makes sure `browser` is undefined when
-      // webextension-polyfill is ran so that it can create a `browser` object.
-      // This is why we shouldn't load webextension-polyfill for firefox -
-      // otherwise we'd get a proxy instead of the real thing.
-      {
-        test: require.resolve("webextension-polyfill"),
-        use: [{
-          loader: "imports-loader",
-          options: {
-            additionalCode: 'browser = undefined;',
-          },
-        }]
-      }
     ]},
 
   // Overwritten by browser-specific config
@@ -183,8 +164,7 @@ const chromeConfig = (config, env) => {
         }
         return content;
       }
-    })).concat(iconPatterns(chrome_target_dir))}),
-      new ProvidePlugin({ "browser": "webextension-polyfill" })
+    })).concat(iconPatterns(chrome_target_dir))})
     ]
   });
   try {
