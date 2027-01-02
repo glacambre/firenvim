@@ -103,7 +103,7 @@ export function languageToExtensions(language: string) {
         case "ceylon":           return "ceylon";
         case "clike":            return "c";
         case "clojure":          return "clj";
-        case "cmake":            return ".cmake";
+        case "cmake":            return "cmake";
         case "cobol":            return "cbl";
         case "coffeescript":     return "coffee";
         case "commonlisp":      return "lisp";
@@ -116,9 +116,8 @@ export function languageToExtensions(language: string) {
         case "dockerfile":       return "dockerfile";
         case "dtd":              return "dtd";
         case "dylan":            return "dylan";
-        // Eiffel was there first but elixir seems more likely
-        // case "eiffel":           return "e";
-        case "elixir":           return "e";
+        case "eiffel":           return "e";
+        case "elixir":           return "ex";
         case "elm":              return "elm";
         case "erlang":           return "erl";
         case "f#":               return "fs";
@@ -159,7 +158,7 @@ export function languageToExtensions(language: string) {
         case "python":           return "py";
         case "r":                return "r";
         case "rst":              return "rst";
-        case "ruby":             return "ruby";
+        case "ruby":             return "rb";
         case "rust":             return "rs";
         case "sas":              return "sas";
         case "sass":             return "sass";
